@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+alembic
+psycopg2-binary
+pydantic[email]
+python-jose[cryptography]
+bcrypt
+passlib[bcrypt]
+python-dotenv
+cloudinary
+python-multipart
+pytest
+httpx
+slowapi
