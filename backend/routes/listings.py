@@ -98,3 +98,69 @@ def upload_listing_image(
     db.commit()
     db.refresh(listing)
     return listing
+
+
+@router.post("/{listing_id}/upload-video", response_model=ListingResponse)
+def upload_listing_video(
+    listing_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Upload a video for a listing — only the owner can do this"""
+    from fastapi import HTTPException, status
+    import os
+    from utils.storage import (
+        upload_video,
+        ALLOWED_VIDEO_EXTENSIONS,
+        ALLOWED_VIDEO_CONTENT_TYPES,
+        MAX_VIDEO_SIZE_BYTES,
+    )
+
+    # Get the listing and verify ownership
+    listing = listing_service.get_listing_by_id(db, listing_id)
+    if listing.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only upload videos to your own listings"
+        )
+
+    # Enforce max 3 videos per listing (server-side, authoritative)
+    current_urls = listing.video_urls or []
+    if len(current_urls) >= 3:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You can only upload up to 3 videos per listing"
+        )
+
+    # Validate extension
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in ALLOWED_VIDEO_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Video must be one of: mp4, mov, webm"
+        )
+
+    # Validate content-type (defense in depth alongside extension check)
+    if file.content_type not in ALLOWED_VIDEO_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Video must be one of: mp4, mov, webm"
+        )
+
+    # Validate size
+    if file.size is not None and file.size > MAX_VIDEO_SIZE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Video must be 25MB or smaller"
+        )
+
+    # Upload to Cloudinary
+    url = upload_video(file.file)
+
+    # Add URL to the listing's video_urls list
+    listing.video_urls = current_urls + [url]
+
+    db.commit()
+    db.refresh(listing)
+    return listing

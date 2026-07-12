@@ -15,6 +15,7 @@ class Listing(Base):
     price_type = Column(Enum("fixed", "hourly", "daily", "negotiable", name="price_type"), nullable=True)
     location = Column(String, nullable=True)
     image_urls = Column(JSON, default=[])
+    video_urls = Column(JSON, default=[])
     extra_data = Column(JSON, default={})
     status = Column(Enum("active", "paused", "closed", name="listing_status"), default="active")
     created_at = Column(DateTime(timezone=True), server_default=func.now())

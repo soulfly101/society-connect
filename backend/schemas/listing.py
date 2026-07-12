@@ -30,6 +30,7 @@ class ListingResponse(ListingBase):
     id: int
     status: str
     image_urls: Optional[List[str]] = []
+    video_urls: Optional[List[str]] = []
     extra_data: Optional[dict] = {}
     user_id: int
     created_at: datetime
