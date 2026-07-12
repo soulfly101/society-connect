@@ -16,3 +16,6 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Claude Code server skill runtime state (PIDs/logs, machine-local)
+.claude/.server-state/
