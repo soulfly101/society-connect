@@ -14,7 +14,7 @@ interface Listing {
   id: number; title: string; description: string
   type: 'job' | 'skill' | 'rental' | 'sale'
   price: number | null; price_type: string | null
-  location: string | null; image_urls: string[]
+  location: string | null; image_urls: string[]; video_urls: string[]
   status: string; user_id: number; created_at: string
 }
 interface Owner { id: number; name: string; email: string; phone: string | null; bio: string | null; avatar_url: string | null }
@@ -278,6 +278,13 @@ export default function ListingDetailPage() {
             <div className="flex gap-3 mb-6 overflow-x-auto pb-2">
               {listing.image_urls.map((url, i) => (
                 <img key={i} src={url} alt={listing.title} className="w-48 h-32 object-cover rounded-xl flex-shrink-0" />
+              ))}
+            </div>
+          )}
+          {listing.video_urls && listing.video_urls.length > 0 && (
+            <div className="flex gap-3 mb-6 overflow-x-auto pb-2">
+              {listing.video_urls.map((url, i) => (
+                <video key={i} src={url} controls className="w-48 h-32 object-cover rounded-xl flex-shrink-0" />
               ))}
             </div>
           )}

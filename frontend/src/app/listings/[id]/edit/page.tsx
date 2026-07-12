@@ -23,6 +23,8 @@ export default function EditListingPage() {
   const [status, setStatus] = useState('active')
   const [imageUrls, setImageUrls] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
+  const [videoUrls, setVideoUrls] = useState<string[]>([])
+  const [videoUploading, setVideoUploading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -39,6 +41,7 @@ export default function EditListingPage() {
         setLocation(data.location ?? '')
         setStatus(data.status ?? 'active')
         setImageUrls(data.image_urls ?? [])
+        setVideoUrls(data.video_urls ?? [])
       })
       .finally(() => setLoading(false))
   }, [id, router])
@@ -62,6 +65,50 @@ export default function EditListingPage() {
       setError('Image upload failed')
     } finally {
       setUploading(false)
+      e.target.value = ''
+    }
+  }
+
+  const MAX_VIDEO_SIZE = 25 * 1024 * 1024
+  const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm']
+
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (videoUrls.length >= 3) {
+      setError('You can only upload up to 3 videos')
+      e.target.value = ''
+      return
+    }
+    if (!ALLOWED_VIDEO_TYPES.includes(file.type)) {
+      setError('Video must be mp4, mov, or webm')
+      e.target.value = ''
+      return
+    }
+    if (file.size > MAX_VIDEO_SIZE) {
+      setError('Video must be 25MB or smaller')
+      e.target.value = ''
+      return
+    }
+    setVideoUploading(true)
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      const res = await fetch(`${BASE}/listings/${id}/upload-video`, {
+        method: 'POST',
+        credentials: 'include',
+        body: form,
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.detail || 'Video upload failed')
+      }
+      const data = await res.json()
+      setVideoUrls(data.video_urls ?? [])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Video upload failed')
+    } finally {
+      setVideoUploading(false)
       e.target.value = ''
     }
   }
@@ -212,6 +259,25 @@ export default function EditListingPage() {
               {uploading ? 'Uploading…' : 'Upload a photo'}
               <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
             </label>
+          </div>
+
+          {/* Video upload */}
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1.5">Videos</label>
+            {videoUrls.length > 0 && (
+              <div className="flex gap-2 flex-wrap mb-3">
+                {videoUrls.map((url, i) => (
+                  <video key={i} src={url} controls className="w-32 h-20 object-cover rounded-xl border border-gray-100" />
+                ))}
+              </div>
+            )}
+            {videoUrls.length < 3 && (
+              <label className={`flex items-center gap-2 cursor-pointer border border-dashed border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-400 hover:border-blue-400 hover:text-blue-500 transition-colors ${videoUploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                <ImagePlus size={16} />
+                {videoUploading ? 'Uploading…' : 'Upload a video'}
+                <input type="file" accept="video/mp4,video/quicktime,video/webm" className="hidden" onChange={handleVideoUpload} />
+              </label>
+            )}
           </div>
 
           {error && (
